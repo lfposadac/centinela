@@ -6,7 +6,8 @@
 - [x] Objetivos: normalización al origen y validación de direcciones (anti-SSRF)
 - [x] Verificación de propiedad por DNS y `/.well-known`
 - [ ] Cliente HTTP que conecta a la IP validada, con límites de tiempo, tamaño y redirecciones
-- [ ] Revisiones web: cabeceras de seguridad, TLS, archivos expuestos, versiones visibles
+- [x] Revisión de cabeceras: HSTS, CSP, protección contra clickjacking, nosniff, Referrer-Policy, versiones visibles y atributos de cookies
+- [ ] Revisiones web: TLS, archivos expuestos
 - [ ] Catálogo KEV: descarga diaria y cruce con lo detectado
 
 ## Fase 2: servicio y consola
