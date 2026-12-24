@@ -8,7 +8,9 @@
 - [ ] Cliente HTTP que conecta a la IP validada, con límites de tiempo, tamaño y redirecciones
 - [x] Revisión de cabeceras: HSTS, CSP, protección contra clickjacking, nosniff, Referrer-Policy, versiones visibles y atributos de cookies
 - [ ] Revisiones web: TLS, archivos expuestos
-- [ ] Catálogo KEV: descarga diaria y cruce con lo detectado
+- [x] Catálogo KEV: lectura, búsqueda por CVE y prioridad (explotada, ransomware, severidad)
+- [x] Software y versiones anunciados en las cabeceras
+- [ ] Tabla de versiones a CVE (de OSV o NVD) y descarga diaria del catálogo KEV
 
 ## Fase 2: servicio y consola
 
