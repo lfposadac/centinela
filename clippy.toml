@@ -1,0 +1,4 @@
+# Las pruebas pueden usar unwrap/expect: un pánico ahí es una prueba que falla.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
