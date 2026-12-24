@@ -1,0 +1,33 @@
+# Arquitectura
+
+```
+consola web (React) ──► API (Rust, axum) ──► PostgreSQL
+                              │
+                              ├─► centinela-core (Rust): objetivos, verificación de propiedad,
+                              │    conexiones seguras, revisiones web, cruce con KEV
+                              │
+                              └─► trabajador de chatbots (Python + garak) por una cola
+```
+
+## Piezas
+
+| Pieza | Responsabilidad | Fase |
+| --- | --- | --- |
+| `crates/core` | Normalizar objetivos, verificar propiedad (DNS y `/.well-known`), resolver y validar direcciones (anti-SSRF), revisiones web, cruce con el catálogo KEV | 1 |
+| `crates/api` | Cuentas, objetivos, revisiones y hallazgos; programa revisiones y reverifica la propiedad | 2 |
+| `llm/` | Corre garak contra el endpoint del chatbot verificado y devuelve los hallazgos normalizados | 3 |
+| `web/` | Consola: agregar un objetivo, verificarlo, lanzar revisiones y leer hallazgos con su arreglo | 2 |
+
+## Flujo de una revisión
+
+1. Agregas un objetivo (`https://tienda.example.com` o el endpoint de tu chatbot). Centinela lo normaliza al **origen** (esquema, host y puerto) y genera un reto aleatorio.
+2. Publicas el reto en un registro TXT `_centinela-challenge.<host>` o en `https://<host>/.well-known/centinela-verify.txt`.
+3. Centinela lo comprueba. La verificación vale 30 días y se repite antes de cada revisión programada; si el reto desaparece, las revisiones se detienen.
+4. Cada conexión resuelve el host, descarta direcciones internas y conecta a la IP validada. Las redirecciones se siguen solo dentro del mismo origen verificado.
+5. Los hallazgos se cruzan con el catálogo KEV de CISA (vulnerabilidades explotadas activamente) para priorizar: primero lo que se está explotando hoy.
+
+## Por qué así
+
+- **Rust en el núcleo:** el código que habla con objetivos que no controlamos es el más expuesto; el tipado y la ausencia de `unsafe` ayudan a que un servidor hostil no tumbe al escáner.
+- **garak aparte, en Python:** es la herramienta de referencia para chatbots y vive en Python; se aísla en un trabajador con su propia cola y sus propios límites ([ADR 0002](adr/0002-garak-en-un-trabajador.md)).
+- **KEV antes que CVSS:** una vulnerabilidad crítica que nadie explota importa menos que una media que se explota hoy ([ADR 0003](adr/0003-priorizar-con-kev.md)).
