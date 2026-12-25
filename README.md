@@ -4,19 +4,44 @@ Revisiones de seguridad para **tu propio** sitio web o chatbot, al día con las 
 
 > **Proyecto de portafolio.** Centinela solo revisa lo que demuestres que es tuyo (un registro DNS o un archivo en `/.well-known`). No es una herramienta para atacar sistemas ajenos: en Colombia el acceso abusivo a un sistema informático es delito (Ley 1273 de 2009, art. 269A), y en casi todos los países pasa lo mismo.
 
-**In English:** Centinela runs security checks against websites and chatbots you prove you own (DNS TXT record or a `/.well-known` file). Web checks look at TLS, security headers, exposed files and software versions, and match what they find against CISA's Known Exploited Vulnerabilities catalog; chatbot checks run NVIDIA garak probes for prompt injection, jailbreaks and data leakage.
+**In English:** Centinela runs security checks against websites and chatbots you prove you own (DNS TXT record or a `/.well-known` file). Today the Rust core verifies ownership, blocks SSRF, checks security headers and announced software versions, and ranks CVEs with CISA's Known Exploited Vulnerabilities catalog. TLS checks, exposed files and chatbot probes with NVIDIA garak come next.
 
 ## Qué revisa
 
-| Objetivo | Qué mira | Con qué |
+| Objetivo | Qué mira | Estado |
 | --- | --- | --- |
-| Sitio web | Cabeceras de seguridad, TLS, archivos que no deberían estar publicados (`.git`, `.env`, respaldos), versiones de software visibles | Motor propio en Rust |
-| Vulnerabilidades explotadas | Si lo que se detectó aparece en el catálogo KEV de CISA, que se actualiza a diario | Catálogo KEV (JSON público) |
-| Chatbot | Inyección de prompts, jailbreaks, fuga de datos, codificaciones para evadir filtros | [garak](https://github.com/NVIDIA/garak) de NVIDIA |
+| Sitio web | Cabeceras de seguridad (HSTS, CSP, clickjacking, nosniff, Referrer-Policy, cookies) y versiones de software visibles | Hecho |
+| Vulnerabilidades explotadas | Si un CVE aparece en el catálogo KEV de CISA, y con qué prioridad | Hecho (falta la tabla de versión a CVE y la descarga diaria) |
+| Sitio web | TLS y archivos que no deberían estar publicados (`.git`, `.env`, respaldos) | Pendiente |
+| Chatbot | Inyección de prompts, jailbreaks, fuga de datos, con [garak](https://github.com/NVIDIA/garak) de NVIDIA | Pendiente |
 
-## Estado
+También está hecho lo que va antes de cualquier revisión: la verificación de propiedad (DNS o `/.well-known`) y la validación de direcciones contra SSRF. Falta el cliente HTTP que conecta a la IP ya validada; hasta que exista, Centinela no hace peticiones por su cuenta. El plan está en [docs/roadmap.md](docs/roadmap.md).
 
-Fase 1 en curso: verificación de propiedad del objetivo y protección contra SSRF en el núcleo. El plan está en [docs/roadmap.md](docs/roadmap.md).
+## Pruébalo
+
+La revisión de cabeceras funciona hoy con un ejemplo que lee la respuesta de tu sitio por la entrada estándar. No se conecta a nada:
+
+```bash
+curl -sI https://tu-sitio.example | cargo run -p centinela-core --example headers
+# o con la respuesta de ejemplo del repositorio:
+cargo run -p centinela-core --example headers < docs/examples/cabeceras.txt
+```
+
+```text
+7 hallazgos en 7 cabeceras
+
+[MEDIA  ] Falta Content-Security-Policy  (headers.csp.missing)
+          visto: la respuesta no trae CSP
+          arreglo: Define una CSP que limite de dónde se cargan scripts; empieza con `default-src 'self'` y ajusta.
+
+[MEDIA  ] Cookie sin atributos de seguridad  (headers.cookie.flags)
+          visto: cookie `PHPSESSID` sin Secure, HttpOnly, SameSite
+          ...
+
+Software anunciado:
+  apache 2.4.49
+  php 8.1.2
+```
 
 ## Documentación
 
