@@ -106,8 +106,10 @@ dependencies = [
  "serde_json",
  "subtle",
  "thiserror",
+ "time",
  "url",
  "webpki-roots",
+ "x509-parser",
 ]
 
 [[package]]

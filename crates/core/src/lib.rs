@@ -13,6 +13,8 @@
 //! - [`compare`]: qué se corrigió, qué sigue y qué apareció entre dos revisiones.
 
 pub mod compare;
+#[cfg(feature = "net")]
+pub mod exposed;
 pub mod findings;
 pub mod headers;
 #[cfg(feature = "net")]
@@ -25,3 +27,5 @@ pub mod phishing;
 pub mod scan;
 pub mod software;
 pub mod target;
+#[cfg(feature = "net")]
+pub mod tls;

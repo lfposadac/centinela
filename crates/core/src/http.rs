@@ -44,12 +44,45 @@ pub enum HttpError {
     Connect(String),
     #[error("falló TLS: {0}")]
     Tls(String),
+    #[error("el certificado no es válido: {0}")]
+    Certificate(CertProblem),
     #[error("la respuesta tardó demasiado")]
     Timeout,
     #[error("la respuesta no es HTTP válido")]
     Malformed,
     #[error("las cabeceras de la respuesta superan {MAX_HEADER_BYTES} bytes")]
     HeadersTooLarge,
+}
+
+/// Por qué no se aceptó el certificado del servidor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CertProblem {
+    Expired,
+    NotYetValid,
+    WrongName,
+    UnknownIssuer,
+    Other(String),
+}
+
+impl std::fmt::Display for CertProblem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Expired => write!(f, "venció"),
+            Self::NotYetValid => write!(f, "todavía no es válido"),
+            Self::WrongName => write!(f, "es de otro dominio"),
+            Self::UnknownIssuer => write!(f, "no lo firma una autoridad reconocida"),
+            Self::Other(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+/// Lo que se negoció en el saludo TLS.
+#[derive(Debug, Clone)]
+pub struct TlsInfo {
+    pub version: &'static str,
+    pub cipher: String,
+    /// Certificado del servidor (DER).
+    pub leaf: Vec<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,7 +174,22 @@ fn valid_path(path: &str) -> bool {
 
 fn io_error(e: io::Error) -> HttpError {
     if let Some(tls) = e.get_ref().and_then(|inner| inner.downcast_ref::<rustls::Error>()) {
-        return HttpError::Tls(tls.to_string());
+        return match tls {
+            rustls::Error::InvalidCertificate(c) => HttpError::Certificate(match c {
+                rustls::CertificateError::Expired | rustls::CertificateError::ExpiredContext { .. } => {
+                    CertProblem::Expired
+                }
+                rustls::CertificateError::NotValidYet | rustls::CertificateError::NotValidYetContext { .. } => {
+                    CertProblem::NotYetValid
+                }
+                rustls::CertificateError::NotValidForName | rustls::CertificateError::NotValidForNameContext { .. } => {
+                    CertProblem::WrongName
+                }
+                rustls::CertificateError::UnknownIssuer => CertProblem::UnknownIssuer,
+                other => CertProblem::Other(format!("{other:?}")),
+            }),
+            other => HttpError::Tls(other.to_string()),
+        };
     }
     match e.kind() {
         io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => HttpError::Timeout,
@@ -149,11 +197,37 @@ fn io_error(e: io::Error) -> HttpError {
     }
 }
 
-impl Http for Client {
-    fn get(&self, target: &Pinned, path: &str, max_body: usize) -> Result<Response, HttpError> {
-        if !valid_path(path) {
-            return Err(HttpError::BadPath);
+impl Client {
+    /// Hace solo el saludo TLS con el objetivo (sin petición HTTP). Gasta del
+    /// presupuesto y respeta el límite por host, como cualquier petición.
+    pub fn handshake(&self, target: &Pinned) -> Result<TlsInfo, HttpError> {
+        let mut stream = self.connect(target)?;
+        while stream.conn.is_handshaking() {
+            stream.conn.complete_io(&mut stream.sock).map_err(io_error)?;
         }
+        let version = match stream.conn.protocol_version() {
+            Some(rustls::ProtocolVersion::TLSv1_3) => "TLS 1.3",
+            Some(rustls::ProtocolVersion::TLSv1_2) => "TLS 1.2",
+            _ => "otra",
+        };
+        let cipher = stream
+            .conn
+            .negotiated_cipher_suite()
+            .map(|c| format!("{:?}", c.suite()))
+            .unwrap_or_default();
+        let leaf = stream
+            .conn
+            .peer_certificates()
+            .and_then(|c| c.first())
+            .map(|c| c.to_vec())
+            .unwrap_or_default();
+        stream.conn.send_close_notify();
+        let _ = stream.conn.complete_io(&mut stream.sock);
+        Ok(TlsInfo { version, cipher, leaf })
+    }
+
+    /// Conexión TLS a la IP fijada, dentro del presupuesto y el límite por host.
+    fn connect(&self, target: &Pinned) -> Result<StreamOwned<ClientConnection, TcpStream>, HttpError> {
         if !lock(&self.budget).spend() {
             return Err(HttpError::BudgetExhausted);
         }
@@ -162,15 +236,24 @@ impl Http for Client {
         if !wait.is_zero() {
             std::thread::sleep(wait);
         }
-
-        let started = Instant::now();
         let addr = SocketAddr::new(target.ip(), origin.port());
         let tcp = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT).map_err(io_error)?;
         tcp.set_read_timeout(Some(IO_TIMEOUT)).map_err(io_error)?;
         tcp.set_write_timeout(Some(IO_TIMEOUT)).map_err(io_error)?;
         let name = ServerName::try_from(origin.host().to_owned()).map_err(|e| HttpError::Tls(e.to_string()))?;
         let conn = ClientConnection::new(Arc::clone(&self.tls), name).map_err(|e| HttpError::Tls(e.to_string()))?;
-        let mut stream = StreamOwned::new(conn, tcp);
+        Ok(StreamOwned::new(conn, tcp))
+    }
+}
+
+impl Http for Client {
+    fn get(&self, target: &Pinned, path: &str, max_body: usize) -> Result<Response, HttpError> {
+        if !valid_path(path) {
+            return Err(HttpError::BadPath);
+        }
+        let started = Instant::now();
+        let mut stream = self.connect(target)?;
+        let origin = target.origin();
 
         let host = if origin.port() == 443 {
             origin.host().to_owned()
@@ -466,7 +549,20 @@ mod tests {
         // El servidor presenta un certificado de otro dominio: TLS debe fallar.
         let (port, roots, _rx) = tls_server("otro.example.com", b"HTTP/1.1 200 OK\r\n\r\n");
         let client = Client::for_tests(roots, Budget::new(5), RateLimiter::default());
-        assert!(matches!(client.get(&pinned(port), "/", 1024), Err(HttpError::Tls(_))));
+        assert!(matches!(
+            client.get(&pinned(port), "/", 1024),
+            Err(HttpError::Certificate(CertProblem::WrongName))
+        ));
+    }
+
+    #[test]
+    fn handshake_reports_version_and_certificate() {
+        let (port, roots, _rx) = tls_server("sitio.example.com", b"");
+        let client = Client::for_tests(roots, Budget::new(5), RateLimiter::default());
+        let info = client.handshake(&pinned(port)).unwrap();
+        assert_eq!(info.version, "TLS 1.3");
+        assert!(!info.leaf.is_empty());
+        assert_eq!(client.remaining(), 4, "el saludo gasta del presupuesto");
     }
 
     #[test]

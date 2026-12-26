@@ -9,7 +9,8 @@
 - [x] Revisión de cabeceras de un origen verificado, de punta a punta
 - [x] Comparación entre dos revisiones: corregido, sigue abierto, nuevo
 - [x] Revisión de cabeceras: HSTS, CSP, protección contra clickjacking, nosniff, Referrer-Policy, versiones visibles y atributos de cookies
-- [ ] Revisiones web: TLS, archivos expuestos
+- [x] TLS: certificado inválido (vencido, de otro dominio, sin autoridad reconocida), aviso antes de que venza y versión negociada
+- [x] Archivos publicados por error (`.git`, `.env`, `.DS_Store`, `.svn`, `server-status`, `phpinfo`, respaldos), reconocidos por su contenido y sin copiar secretos
 - [x] Catálogo KEV: lectura, búsqueda por CVE y prioridad (explotada, ransomware, severidad)
 - [x] Software y versiones anunciados en las cabeceras
 - [ ] Tabla de versiones a CVE (de OSV o NVD) y descarga diaria del catálogo KEV

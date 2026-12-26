@@ -47,12 +47,7 @@ pub fn scan_headers(
     http: &impl Http,
     now: SystemTime,
 ) -> Result<HeaderScan, ScanError> {
-    if &verification.origin != target.origin() {
-        return Err(ScanError::NotVerified);
-    }
-    if !verification.is_valid(now) {
-        return Err(ScanError::VerificationExpired);
-    }
+    authorize(verification, target, now)?;
     let origin = target.origin();
     let mut path = "/".to_owned();
     for _ in 0..=MAX_REDIRECTS {
@@ -76,6 +71,42 @@ pub fn scan_headers(
         });
     }
     Err(ScanError::TooManyRedirects)
+}
+
+/// Busca archivos publicados por error. Exige lo mismo que `scan_headers`: una
+/// verificación vigente del origen exacto.
+pub fn scan_exposed(
+    verification: &Verification,
+    target: &Pinned,
+    http: &impl Http,
+    now: SystemTime,
+) -> Result<Vec<Finding>, ScanError> {
+    authorize(verification, target, now)?;
+    Ok(crate::exposed::check(target, http)?)
+}
+
+/// Revisa el TLS del origen: certificado, vencimiento y versión.
+pub fn scan_tls(
+    verification: &Verification,
+    target: &Pinned,
+    client: &crate::http::Client,
+    now: SystemTime,
+) -> Result<Vec<Finding>, ScanError> {
+    authorize(verification, target, now)?;
+    match client.handshake(target) {
+        Ok(info) => Ok(crate::tls::check(&info, now)),
+        Err(e) => crate::tls::from_error(&e).map(|f| vec![f]).ok_or(ScanError::Http(e)),
+    }
+}
+
+fn authorize(verification: &Verification, target: &Pinned, now: SystemTime) -> Result<(), ScanError> {
+    if &verification.origin != target.origin() {
+        return Err(ScanError::NotVerified);
+    }
+    if !verification.is_valid(now) {
+        return Err(ScanError::VerificationExpired);
+    }
+    Ok(())
 }
 
 fn origin_url(target: &Pinned, path: &str) -> Option<url::Url> {
@@ -173,6 +204,12 @@ mod tests {
             Err(ScanError::VerificationExpired)
         ));
         assert!(fake.asked.borrow().is_empty(), "no debe salir ninguna petición");
+        let other = verified(Origin::parse("otro.example.com").unwrap(), now);
+        assert!(matches!(
+            scan_exposed(&other, &pinned(), &fake, now),
+            Err(ScanError::NotVerified)
+        ));
+        assert!(fake.asked.borrow().is_empty());
     }
 
     #[test]
