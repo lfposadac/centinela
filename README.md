@@ -19,7 +19,9 @@ También está hecho lo que va antes de cualquier revisión: la verificación de
 
 ## Pruébalo
 
-La revisión de cabeceras funciona hoy con un ejemplo que lee la respuesta de tu sitio por la entrada estándar. No se conecta a nada:
+En el navegador: <https://lfposadac.github.io/centinela/>. Pegas las cabeceras de una respuesta y la consola las revisa con las reglas del núcleo compiladas a WebAssembly. No se conecta a ningún sitio.
+
+En la terminal, un ejemplo lee la respuesta de tu sitio por la entrada estándar. Tampoco se conecta a nada:
 
 ```bash
 curl -sI https://tu-sitio.example | cargo run -p centinela-core --example headers

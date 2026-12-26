@@ -14,10 +14,12 @@
 pub mod compare;
 pub mod findings;
 pub mod headers;
+#[cfg(feature = "net")]
 pub mod http;
 pub mod kev;
 pub mod limits;
 pub mod ownership;
+#[cfg(feature = "net")]
 pub mod scan;
 pub mod software;
 pub mod target;

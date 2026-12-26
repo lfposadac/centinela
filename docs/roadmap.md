@@ -17,7 +17,8 @@
 ## Fase 2: servicio y consola
 
 - [ ] API con cuentas, objetivos, revisiones programadas y hallazgos (con el historial para la comparación entre revisiones)
-- [ ] Consola web
+- [x] Consola pública de revisión de cabeceras (reglas del núcleo en WebAssembly, sin red): <https://lfposadac.github.io/centinela/>
+- [ ] Consola completa: objetivos, verificación, revisiones e historial
 
 ## Fase 3: chatbots
 

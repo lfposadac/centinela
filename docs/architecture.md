@@ -16,7 +16,8 @@ consola web (React) ──► API (Rust, axum) ──► PostgreSQL
 | `crates/core` | Normalizar objetivos, verificar propiedad (DNS y `/.well-known`), resolver y validar direcciones (anti-SSRF), revisiones web, cruce con el catálogo KEV | 1 |
 | `crates/api` | Cuentas, objetivos, revisiones y hallazgos; programa revisiones y reverifica la propiedad | 2 |
 | `llm/` | Corre garak contra el endpoint del chatbot verificado y devuelve los hallazgos normalizados | 3 |
-| `web/` | Consola: agregar un objetivo, verificarlo, lanzar revisiones y leer hallazgos con su arreglo | 2 |
+| `crates/wasm` | Las reglas del núcleo compiladas a WebAssembly (sin la función `net`, así que no puede abrir conexiones) | 1 |
+| `web/` | Consola. Hoy: revisión de cabeceras pegadas, en el navegador. Después: agregar un objetivo, verificarlo, lanzar revisiones y leer hallazgos con su arreglo | 1-2 |
 
 ## Flujo de una revisión
 
