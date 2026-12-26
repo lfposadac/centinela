@@ -4,7 +4,7 @@ Revisiones de seguridad para **tu propio** sitio web o chatbot, al día con las 
 
 > **Proyecto de portafolio.** Centinela solo revisa lo que demuestres que es tuyo (un registro DNS o un archivo en `/.well-known`). No es una herramienta para atacar sistemas ajenos: en Colombia el acceso abusivo a un sistema informático es delito (Ley 1273 de 2009, art. 269A), y en casi todos los países pasa lo mismo.
 
-**In English:** Centinela runs security checks against websites and chatbots you prove you own (DNS TXT record or a `/.well-known` file). Today the Rust core verifies ownership, blocks SSRF, talks HTTPS only to the address it validated (rate limited, with its own User-Agent), checks security headers and announced software versions, compares two scans, and ranks CVEs with CISA's Known Exploited Vulnerabilities catalog. TLS checks, exposed files and chatbot probes with NVIDIA garak come next.
+**In English:** Centinela runs security checks against websites and chatbots you prove you own (DNS TXT record or a `/.well-known` file). Today the Rust core verifies ownership, blocks SSRF, talks HTTPS only to the address it validated (rate limited, with its own User-Agent), checks security headers and announced software versions, flags phishing links and social-engineering messages without opening them, compares two scans, and ranks CVEs with CISA's Known Exploited Vulnerabilities catalog. TLS checks, exposed files and chatbot probes with NVIDIA garak come next.
 
 ## Qué revisa
 
@@ -12,6 +12,7 @@ Revisiones de seguridad para **tu propio** sitio web o chatbot, al día con las 
 | --- | --- | --- |
 | Sitio web | Cabeceras de seguridad (HSTS, CSP, clickjacking, nosniff, Referrer-Policy, cookies) y versiones de software visibles | Hecho |
 | Vulnerabilidades explotadas | Si un CVE aparece en el catálogo KEV de CISA, y con qué prioridad | Hecho (falta la tabla de versión a CVE y la descarga diaria) |
+| Enlace o mensaje que te llegó | Dominios que imitan a una marca o al tuyo, letras de otros alfabetos, enlaces que esconden el destino y frases de ingeniería social (prisa, amenazas, pedir claves o cambiar la cuenta de pago). No abre el enlace | Hecho; pantallazos y listas de phishing, pendientes |
 | Sitio web | TLS y archivos que no deberían estar publicados (`.git`, `.env`, respaldos) | Pendiente |
 | Chatbot | Inyección de prompts, jailbreaks, fuga de datos, con [garak](https://github.com/NVIDIA/garak) de NVIDIA | Pendiente |
 
@@ -19,7 +20,7 @@ También está hecho lo que va antes de cualquier revisión: la verificación de
 
 ## Pruébalo
 
-En el navegador: <https://lfposadac.github.io/centinela/>. Pegas las cabeceras de una respuesta y la consola las revisa con las reglas del núcleo compiladas a WebAssembly. No se conecta a ningún sitio.
+En el navegador: <https://lfposadac.github.io/centinela/>. Pegas las cabeceras de una respuesta y la consola las revisa con las reglas del núcleo compiladas a WebAssembly. En la pestaña *Enlace o mensaje* pegas un enlace o un mensaje sospechoso y te muestra las señales de suplantación e ingeniería social, sin abrir el enlace. Ninguna de las dos se conecta a ningún sitio.
 
 En la terminal, un ejemplo lee la respuesta de tu sitio por la entrada estándar. Tampoco se conecta a nada:
 

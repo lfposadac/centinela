@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initSync } from './wasm/centinela_wasm.js'
-import { check, count } from './engine'
+import { check, checkMessage, count } from './engine'
 import { EXAMPLE } from './example'
-import { evidenceText, findingIds, findingText, keys, translate } from './i18n'
+import { evidenceText, findingIds, findingText, keys, signalIds, translate } from './i18n'
 
 beforeAll(() => {
   initSync({ module: readFileSync(join(__dirname, 'wasm/centinela_wasm_bg.wasm')) })
@@ -45,5 +45,23 @@ describe('inglés', () => {
 
   it('cada texto tiene traducción', () => {
     for (const k of keys) expect(translate('en', k)).not.toBe(k)
+  })
+})
+
+describe('enlaces y mensajes', () => {
+  it('marcan el mensaje de ejemplo como riesgo alto, con la evidencia', () => {
+    const r = checkMessage('Su cuenta sera BLOQUEADA hoy mismo. Ingrese su clave en bancolombia.com.alertas.top/validar', '')
+    expect(r.risk).toBe('high')
+    expect(r.links[0]!.registrable).toBe('alertas.top')
+    expect(r.signals.map((s) => s.id)).toContain('message.credentials')
+  })
+
+  it('cada señal tiene título en inglés', () => {
+    const r = checkMessage(
+      'URGENTE ganaste un premio, confidencial, de la DIAN: transfiera y envie su clave dinamica a http://203.0.113.5/login o bit.ly/x o https://xn--pple-43d.com o https://nequi.com.co@a.b.c.d.e.top/verify',
+      '',
+    )
+    const ids = [...r.signals, ...r.links.flatMap((l) => l.signals)].map((s) => s.id)
+    for (const id of ids) expect(signalIds).toContain(id)
   })
 })

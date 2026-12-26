@@ -1,4 +1,4 @@
-import init, { check as wasmCheck } from './wasm/centinela_wasm.js'
+import init, { check as wasmCheck, check_message as wasmMessage } from './wasm/centinela_wasm.js'
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info'
 
@@ -37,4 +37,35 @@ export function count(report: Report): Record<Severity, number> {
   const out = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
   for (const f of report.findings) out[f.severity]++
   return out
+}
+
+export type Risk = 'high' | 'medium' | 'low'
+
+export interface Signal {
+  id: string
+  severity: Severity
+  title: string
+  evidence: string
+}
+
+export interface LinkReport {
+  input: string
+  host: string
+  host_unicode: string
+  registrable: string
+  risk: Risk
+  signals: Signal[]
+}
+
+export interface MessageReport {
+  risk: Risk
+  signals: Signal[]
+  links: LinkReport[]
+  brands_version: string
+  truncated: boolean
+}
+
+/** Revisa un enlace o un mensaje sin abrir ningún enlace. */
+export function checkMessage(text: string, ownDomains: string): MessageReport {
+  return JSON.parse(wasmMessage(text, ownDomains)) as MessageReport
 }

@@ -98,6 +98,7 @@ name = "centinela-core"
 version = "0.1.0"
 dependencies = [
  "httparse",
+ "idna",
  "rand",
  "rcgen",
  "rustls",

@@ -9,6 +9,7 @@
 //! - [`limits`]: límite de peticiones por host y presupuesto por revisión.
 //! - [`http`]: cliente HTTPS que conecta a la IP validada.
 //! - [`scan`]: revisión de cabeceras de un origen verificado.
+//! - [`phishing`]: enlaces y mensajes sospechosos, sin abrir el enlace.
 //! - [`compare`]: qué se corrigió, qué sigue y qué apareció entre dos revisiones.
 
 pub mod compare;
@@ -19,6 +20,7 @@ pub mod http;
 pub mod kev;
 pub mod limits;
 pub mod ownership;
+pub mod phishing;
 #[cfg(feature = "net")]
 pub mod scan;
 pub mod software;

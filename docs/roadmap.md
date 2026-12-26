@@ -14,6 +14,12 @@
 - [x] Software y versiones anunciados en las cabeceras
 - [ ] Tabla de versiones a CVE (de OSV o NVD) y descarga diaria del catálogo KEV
 
+## Enlaces y mensajes sospechosos
+
+- [x] Revisión de un enlace o del texto de un mensaje sin abrir el enlace: dominios parecidos a una marca (incluido el tuyo), letras de otros alfabetos, marca en un subdominio, `@`, IP, acortadores y frases de ingeniería social. En la consola: <https://lfposadac.github.io/centinela/#mensaje>
+- [ ] Listas públicas de phishing (OpenPhish, Google Safe Browsing) y fecha de registro del dominio (RDAP), desde la API
+- [ ] Pantallazos: extraer el texto y los enlaces con un modelo de visión, desde la API
+
 ## Fase 2: servicio y consola
 
 - [ ] API con cuentas, objetivos, revisiones programadas y hallazgos (con el historial para la comparación entre revisiones)

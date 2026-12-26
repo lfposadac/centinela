@@ -8,6 +8,7 @@ use serde::Serialize;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use centinela_core::findings::{Finding, Severity};
+use centinela_core::phishing::{self, Brand, LinkReport, Risk};
 use centinela_core::{headers, software};
 
 /// Tope de lo que se acepta pegar: una respuesta real cabe de sobra.
@@ -116,6 +117,98 @@ pub fn check(raw: &str) -> String {
     report(raw)
 }
 
+#[derive(Serialize)]
+struct SignalOut {
+    id: &'static str,
+    severity: &'static str,
+    title: &'static str,
+    evidence: String,
+}
+
+#[derive(Serialize)]
+struct LinkOut {
+    input: String,
+    host: String,
+    host_unicode: String,
+    registrable: String,
+    risk: &'static str,
+    signals: Vec<SignalOut>,
+}
+
+#[derive(Serialize)]
+struct MessageOut {
+    risk: &'static str,
+    signals: Vec<SignalOut>,
+    links: Vec<LinkOut>,
+    brands_version: &'static str,
+    truncated: bool,
+}
+
+fn risk_name(r: Risk) -> &'static str {
+    match r {
+        Risk::High => "high",
+        Risk::Medium => "medium",
+        Risk::Low => "low",
+    }
+}
+
+fn signals_out(signals: Vec<phishing::Signal>) -> Vec<SignalOut> {
+    signals
+        .into_iter()
+        .map(|s| SignalOut {
+            id: s.id,
+            severity: severity(s.severity),
+            title: s.title,
+            evidence: s.evidence,
+        })
+        .collect()
+}
+
+fn link_out(l: LinkReport) -> LinkOut {
+    LinkOut {
+        input: l.input,
+        host: l.host,
+        host_unicode: l.host_unicode,
+        registrable: l.registrable,
+        risk: risk_name(l.risk),
+        signals: signals_out(l.signals),
+    }
+}
+
+/// Revisa un enlace o el texto de un mensaje. `own_domains`: dominios propios
+/// separados por comas, para detectar también los que se parecen a ellos.
+pub fn message_report(text: &str, own_domains: &str) -> String {
+    let truncated = text.len() > MAX_INPUT;
+    let mut end = text.len().min(MAX_INPUT);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    let own: Vec<Brand> = own_domains
+        .split(',')
+        .map(|d| d.trim().trim_start_matches("www.").to_ascii_lowercase())
+        .filter(|d| d.contains('.') && d.len() <= 253)
+        .take(5)
+        .map(|d| Brand {
+            name: d.clone(),
+            domains: vec![d],
+        })
+        .collect();
+    let r = phishing::check_message(&text[..end], &own);
+    let out = MessageOut {
+        risk: risk_name(r.risk),
+        signals: signals_out(r.signals),
+        links: r.links.into_iter().map(link_out).collect(),
+        brands_version: r.brands_version,
+        truncated,
+    };
+    serde_json::to_string(&out).unwrap_or_else(|_| "{}".to_owned())
+}
+
+#[wasm_bindgen]
+pub fn check_message(text: &str, own_domains: &str) -> String {
+    message_report(text, own_domains)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,6 +236,18 @@ mod tests {
         let out = report("Set-Cookie: sid=s3cr3t-de-sesion; Path=/\n");
         assert!(!out.contains("s3cr3t-de-sesion"));
         assert!(out.contains("sid=[oculto]"));
+    }
+
+    #[test]
+    fn checks_messages_and_own_domains() {
+        let r: serde_json::Value = serde_json::from_str(&message_report(
+            "Pague hoy mismo en induretr0s.com/pago",
+            "induretros.com",
+        ))
+        .unwrap_or_default();
+        assert_eq!(r["risk"], "high");
+        assert_eq!(r["links"][0]["signals"][0]["id"], "link.lookalike");
+        assert!(r["brands_version"].as_str().is_some_and(|v| !v.is_empty()));
     }
 
     #[test]

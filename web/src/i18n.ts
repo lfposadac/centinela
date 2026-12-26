@@ -31,6 +31,28 @@ const en: Record<string, string> = {
   'Informativa': 'Info',
   'Código': 'Code',
   'Escáner de seguridad para sitios y chatbots propios': 'Security scanner for your own sites and chatbots',
+  'Cabeceras de tu sitio': 'Your site’s headers',
+  'Enlace o mensaje': 'Link or message',
+  'Revisión de enlaces y mensajes': 'Link and message check',
+  '¿Te llegó un enlace o un mensaje raro? Pégalo y mira las señales de suplantación o de ingeniería social.':
+    'Got a strange link or message? Paste it and see the signs of impersonation or social engineering.',
+  'Enlace o mensaje sospechoso': 'Suspicious link or message',
+  'Tus dominios (opcional)': 'Your domains (optional)',
+  'Separados por comas. Así también detecta los dominios que imitan al tuyo.': 'Comma separated. It will also catch domains that imitate yours.',
+  'Ningún enlace se abre ni se consulta: se analiza el texto en tu navegador. Así el remitente no se entera de que lo revisaste.':
+    'No link is opened or looked up: the text is analysed in your browser, so the sender never learns you checked it.',
+  'Pega un enlace o un mensaje para revisarlo.': 'Paste a link or a message to check it.',
+  'Riesgo alto': 'High risk',
+  'Riesgo medio': 'Medium risk',
+  'Sin señales fuertes': 'No strong signs',
+  'Que no haya señales no prueba que sea legítimo. Ante la duda, entra escribiendo tú mismo la dirección de la entidad o llama a su línea oficial.':
+    'No signs does not prove it is legitimate. If in doubt, type the organisation’s address yourself or call its official line.',
+  'En el texto': 'In the text',
+  'Enlace': 'Link',
+  'Sitio real': 'Actual site',
+  'se ve como': 'looks like',
+  'Sin señales en este enlace.': 'No signs in this link.',
+  'Lista de marcas': 'Brand list',
 }
 
 // Títulos y arreglos del núcleo (en español) por identificador de hallazgo.
@@ -88,6 +110,34 @@ const evidenceEn: [RegExp, string][] = [
   [/^la cabecera (.+) anuncia una versión$/, 'the $1 header announces a version'],
   [/^cookie `(.*)` sin (.+)$/, 'cookie `$1` without $2'],
 ]
+
+// Títulos de las señales de phishing.rs (en español) por identificador.
+const signalsEn: Record<string, string> = {
+  'link.userinfo': 'The link hides the real destination behind an @',
+  'link.ip_host': 'The link uses an IP address instead of a domain',
+  'link.punycode': 'The domain uses letters from other alphabets that look Latin',
+  'link.not_https': 'The link does not use https',
+  'link.shortener': 'Shortened link: it hides where it goes',
+  'link.risky_tld': 'Domain extension often used in scams',
+  'link.lookalike': 'The domain looks like a brand’s, but it is not theirs',
+  'link.brand_elsewhere': 'A brand name appears in the link, but the site is a different one',
+  'link.login_words': 'Asks you to sign in or “verify” on a site that is not the brand’s',
+  'link.many_subdomains': 'Too many subdomains',
+  'link.obfuscated': 'Very long or encoded link',
+  'message.urgency': 'Rushes you',
+  'message.threat': 'Threatens blocks, fines or legal action',
+  'message.credentials': 'Asks for passwords, codes or card details',
+  'message.payment_change': 'Asks you to pay or to change the payment account',
+  'message.prize': 'Promises prizes or easy money',
+  'message.secrecy': 'Asks for secrecy or to skip the usual channels',
+  'message.authority': 'Claims to be an authority or an organisation',
+}
+
+export function signalText(lang: Lang, id: string, fallback: string): string {
+  return lang === 'en' ? (signalsEn[id] ?? fallback) : fallback
+}
+
+export const signalIds = Object.keys(signalsEn)
 
 export function translate(lang: Lang, text: string): string {
   return lang === 'en' ? (en[text] ?? text) : text

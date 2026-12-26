@@ -1,0 +1,44 @@
+# Dominios oficiales que se suplantan con frecuencia en Colombia y en general.
+# Una marca por línea: nombre;dominio[,dominio…]. Lo usa phishing.rs para
+# reconocer dominios parecidos. Al cambiar la lista, sube la versión.
+# version: 2026-12-26
+Bancolombia;bancolombia.com,grupobancolombia.com
+Davivienda;davivienda.com
+Daviplata;daviplata.com
+Nequi;nequi.com.co
+Banco de Bogotá;bancodebogota.com
+Banco Popular;bancopopular.com.co
+Banco de Occidente;bancodeoccidente.com.co
+BBVA;bbva.com.co,bbva.com
+Scotiabank Colpatria;scotiabankcolpatria.com
+Banco Caja Social;bancocajasocial.com
+AV Villas;avvillas.com.co
+Nu;nu.com.co
+DIAN;dian.gov.co
+Registraduría;registraduria.gov.co
+Policía Nacional;policia.gov.co
+Fiscalía;fiscalia.gov.co
+SIMIT;fcm.org.co
+EPM;epm.com.co
+Claro;claro.com.co
+Movistar;movistar.co
+Tigo;tigo.com.co
+Servientrega;servientrega.com
+Interrapidísimo;interrapidisimo.com
+Coordinadora;coordinadora.com
+Mercado Libre;mercadolibre.com.co,mercadolibre.com
+Rappi;rappi.com.co,rappi.com
+Falabella;falabella.com.co
+Éxito;exito.com
+PSE;pse.com.co
+Google;google.com,gmail.com
+Microsoft;microsoft.com,office.com,live.com,outlook.com
+Apple;apple.com,icloud.com
+PayPal;paypal.com
+Netflix;netflix.com
+Facebook;facebook.com
+Instagram;instagram.com
+WhatsApp;whatsapp.com
+Amazon;amazon.com
+DHL;dhl.com
+Binance;binance.com

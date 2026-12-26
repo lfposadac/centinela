@@ -97,4 +97,23 @@ textarea {
 
 footer { display: flex; gap: 1.5rem; justify-content: center; padding: 1.5rem; color: var(--muted); border-top: 1px solid var(--line); font-size: 0.9rem; }
 
+/* Pestañas */
+.tabs { display: flex; gap: 0.25rem; margin: 0 0 1.5rem; border-bottom: 1px solid var(--line); }
+.tabs button { background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-weight: 400; padding: 0.55rem 0.9rem; }
+.tabs button[aria-current='page'] { color: var(--text); border-bottom-color: var(--amber); font-weight: 700; }
+
+/* Enlaces y mensajes */
+.own { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.own input { font: inherit; background: var(--night); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.45rem 0.6rem; }
+.own small { color: var(--muted); }
+.verdict { font-size: 1.35rem; font-weight: 700; margin: 0 0 0.75rem; padding-left: 0.75rem; border-left: 5px solid var(--sev-low); }
+.verdict.risk-high { border-color: var(--sev-critical); }
+.verdict.risk-medium { border-color: var(--sev-medium); }
+.output h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+.signals { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.signal { background: var(--raised); border-left: 4px solid var(--sev); border-radius: var(--radius); padding: 0.6rem 0.8rem; display: grid; gap: 0.2rem; }
+.signal .evidence { color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.link { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.25rem; }
+.link h3 code, .link p code { background: var(--night); border-radius: 4px; padding: 0.05rem 0.35rem; overflow-wrap: anywhere; font-size: 0.88em; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { check, count, load, SEVERITIES, type Report, type Severity } from './engine'
 import { EXAMPLE } from './example'
+import { MessageCheck } from './MessageCheck'
 import { evidenceText, findingText, translate, type Lang } from './i18n'
 
 const LABEL: Record<Severity, string> = {
@@ -34,6 +35,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(initialLang)
   const [ready, setReady] = useState(false)
   const [raw, setRaw] = useState(EXAMPLE)
+  const [tab, setTab] = useState<'headers' | 'message'>(() => (location.hash === '#mensaje' ? 'message' : 'headers'))
   const t = (s: string) => translate(lang, s)
 
   useEffect(() => {
@@ -69,6 +71,33 @@ export function App() {
       </header>
 
       <main>
+        <nav className="tabs" aria-label={t('Revisión de cabeceras')}>
+          {(
+            [
+              ['headers', t('Cabeceras de tu sitio')],
+              ['message', t('Enlace o mensaje')],
+            ] as const
+          ).map(([key, label]) => (
+            <button key={key} type="button" aria-current={tab === key ? 'page' : undefined}
+              onClick={() => {
+                setTab(key)
+                history.replaceState(null, '', key === 'message' ? '#mensaje' : '#')
+              }}>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {tab === 'message' ? (
+          <>
+            <section className="intro">
+              <h1>{t('Revisión de enlaces y mensajes')}</h1>
+              <p>{t('¿Te llegó un enlace o un mensaje raro? Pégalo y mira las señales de suplantación o de ingeniería social.')}</p>
+            </section>
+            <MessageCheck lang={lang} ready={ready} />
+          </>
+        ) : (
+        <>
         <section className="intro">
           <h1>{t('Revisión de cabeceras')}</h1>
           <p>{t('Pega las cabeceras de una respuesta de tu sitio y mira qué le falta para protegerse.')}</p>
@@ -175,6 +204,8 @@ export function App() {
             )}
           </section>
         </div>
+        </>
+        )}
       </main>
 
       <footer>
