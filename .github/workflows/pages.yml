@@ -2,10 +2,10 @@ name: Consola (GitHub Pages)
 
 # Publica la consola en https://lfposadac.github.io/centinela/: las reglas del
 # núcleo compiladas a WebAssembly, sin servidor ni red.
-# Manual mientras GitHub Pages no esté activado en este repositorio
-# (Settings > Pages > Source: GitHub Actions). Hoy la demo se publica en la
-# misma URL desde el repositorio del sitio (lfposadac.github.io).
 on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "web/**", "Cargo.lock", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
