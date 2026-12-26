@@ -5,7 +5,9 @@
 - [x] Documentación, modelo de amenazas y CI
 - [x] Objetivos: normalización al origen y validación de direcciones (anti-SSRF)
 - [x] Verificación de propiedad por DNS y `/.well-known`
-- [ ] Cliente HTTP que conecta a la IP validada, con límites de tiempo, tamaño y redirecciones
+- [x] Cliente HTTPS que conecta a la IP validada, con límites de tiempo, tamaño y redirecciones, `User-Agent` propio y límite de peticiones por host y por revisión
+- [x] Revisión de cabeceras de un origen verificado, de punta a punta
+- [x] Comparación entre dos revisiones: corregido, sigue abierto, nuevo
 - [x] Revisión de cabeceras: HSTS, CSP, protección contra clickjacking, nosniff, Referrer-Policy, versiones visibles y atributos de cookies
 - [ ] Revisiones web: TLS, archivos expuestos
 - [x] Catálogo KEV: lectura, búsqueda por CVE y prioridad (explotada, ransomware, severidad)
@@ -14,10 +16,11 @@
 
 ## Fase 2: servicio y consola
 
-- [ ] API con cuentas, objetivos, revisiones programadas y hallazgos
+- [ ] API con cuentas, objetivos, revisiones programadas y hallazgos (con el historial para la comparación entre revisiones)
 - [ ] Consola web
 
 ## Fase 3: chatbots
 
 - [ ] Trabajador con garak para endpoints REST de chatbots verificados
 - [ ] Hallazgos normalizados con la sonda y la versión de garak que los produjo
+- [ ] La salida de garak y del chatbot se trata como datos no confiables: se valida contra un esquema y se recorta antes de guardarla o mostrarla

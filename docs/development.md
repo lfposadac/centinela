@@ -1,6 +1,6 @@
 # Desarrollo
 
-Requisitos: Rust estable (1.85 o más reciente).
+Requisitos: Rust estable (1.88 o más reciente).
 
 ```bash
 cargo test --workspace          # pruebas

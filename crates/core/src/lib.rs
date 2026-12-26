@@ -6,10 +6,18 @@
 //! - [`headers`]: cabeceras de seguridad de una respuesta.
 //! - [`software`]: productos y versiones que anuncia el servidor.
 //! - [`kev`]: catálogo KEV de CISA y prioridad de lo detectado.
+//! - [`limits`]: límite de peticiones por host y presupuesto por revisión.
+//! - [`http`]: cliente HTTPS que conecta a la IP validada.
+//! - [`scan`]: revisión de cabeceras de un origen verificado.
+//! - [`compare`]: qué se corrigió, qué sigue y qué apareció entre dos revisiones.
 
+pub mod compare;
 pub mod findings;
 pub mod headers;
+pub mod http;
 pub mod kev;
+pub mod limits;
 pub mod ownership;
+pub mod scan;
 pub mod software;
 pub mod target;

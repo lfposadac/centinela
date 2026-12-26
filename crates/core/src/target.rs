@@ -173,6 +173,37 @@ pub fn resolve_public(origin: &Origin, resolver: &impl Resolver) -> Result<IpAdd
     Ok(first)
 }
 
+/// Un origen ya validado junto con la IP a la que se conectará. Solo se obtiene
+/// con [`pin`]: así ninguna conexión puede saltarse la validación.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pinned {
+    origin: Origin,
+    ip: IpAddr,
+}
+
+impl Pinned {
+    pub fn origin(&self) -> &Origin {
+        &self.origin
+    }
+
+    pub fn ip(&self) -> IpAddr {
+        self.ip
+    }
+
+    /// Solo para pruebas con servidores locales: se salta la validación.
+    #[cfg(test)]
+    pub(crate) fn unchecked(origin: Origin, ip: IpAddr) -> Self {
+        Self { origin, ip }
+    }
+}
+
+/// Resuelve y valida el origen, y fija la IP para todas las conexiones de una
+/// revisión.
+pub fn pin(origin: Origin, resolver: &impl Resolver) -> Result<Pinned, TargetError> {
+    let ip = resolve_public(&origin, resolver)?;
+    Ok(Pinned { origin, ip })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -302,5 +333,21 @@ mod tests {
         assert!(!o.contains("http://tienda.example.com/"));
         assert!(!o.contains("https://tienda.example.com.evil.test/"));
         assert_eq!(o.url(".well-known/x"), "https://tienda.example.com/.well-known/x");
+    }
+
+    #[test]
+    fn pin_keeps_the_validated_address_and_refuses_internal_ones() {
+        let public: IpAddr = "93.184.216.34".parse().unwrap();
+        let table = Table(HashMap::from([
+            ("example.com", vec![public]),
+            ("interno.example.com", vec!["10.0.0.7".parse().unwrap()]),
+        ]));
+        let p = pin(Origin::parse("example.com").unwrap(), &table).unwrap();
+        assert_eq!(p.ip(), public);
+        assert_eq!(p.origin().host(), "example.com");
+        assert!(matches!(
+            pin(Origin::parse("interno.example.com").unwrap(), &table),
+            Err(TargetError::ForbiddenAddress(_))
+        ));
     }
 }

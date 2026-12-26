@@ -4,7 +4,7 @@ Revisiones de seguridad para **tu propio** sitio web o chatbot, al día con las 
 
 > **Proyecto de portafolio.** Centinela solo revisa lo que demuestres que es tuyo (un registro DNS o un archivo en `/.well-known`). No es una herramienta para atacar sistemas ajenos: en Colombia el acceso abusivo a un sistema informático es delito (Ley 1273 de 2009, art. 269A), y en casi todos los países pasa lo mismo.
 
-**In English:** Centinela runs security checks against websites and chatbots you prove you own (DNS TXT record or a `/.well-known` file). Today the Rust core verifies ownership, blocks SSRF, checks security headers and announced software versions, and ranks CVEs with CISA's Known Exploited Vulnerabilities catalog. TLS checks, exposed files and chatbot probes with NVIDIA garak come next.
+**In English:** Centinela runs security checks against websites and chatbots you prove you own (DNS TXT record or a `/.well-known` file). Today the Rust core verifies ownership, blocks SSRF, talks HTTPS only to the address it validated (rate limited, with its own User-Agent), checks security headers and announced software versions, compares two scans, and ranks CVEs with CISA's Known Exploited Vulnerabilities catalog. TLS checks, exposed files and chatbot probes with NVIDIA garak come next.
 
 ## Qué revisa
 
@@ -15,7 +15,7 @@ Revisiones de seguridad para **tu propio** sitio web o chatbot, al día con las 
 | Sitio web | TLS y archivos que no deberían estar publicados (`.git`, `.env`, respaldos) | Pendiente |
 | Chatbot | Inyección de prompts, jailbreaks, fuga de datos, con [garak](https://github.com/NVIDIA/garak) de NVIDIA | Pendiente |
 
-También está hecho lo que va antes de cualquier revisión: la verificación de propiedad (DNS o `/.well-known`) y la validación de direcciones contra SSRF. Falta el cliente HTTP que conecta a la IP ya validada; hasta que exista, Centinela no hace peticiones por su cuenta. El plan está en [docs/roadmap.md](docs/roadmap.md).
+También está hecho lo que va antes de cualquier revisión: la verificación de propiedad (DNS o `/.well-known`) y la validación de direcciones contra SSRF. El núcleo ya tiene su propio cliente HTTPS: conecta a la IP que validó sin volver a resolver el nombre, no sigue redirecciones a otro origen, se identifica con `User-Agent: Centinela/<versión>` y no pasa de 2 peticiones por segundo a un mismo host ni de 50 por revisión. La revisión de cabeceras de un origen verificado funciona de punta a punta, y dos revisiones se pueden comparar para ver qué se corrigió, qué sigue abierto y qué apareció. Faltan la API que las programe y guarde, y la consola. El plan está en [docs/roadmap.md](docs/roadmap.md).
 
 ## Pruébalo
 
