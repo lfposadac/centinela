@@ -61,6 +61,10 @@ Cada hallazgo trae la cabecera exacta que lo respalda (las líneas con `>`), par
 | [docs/development.md](docs/development.md) | Cómo correrlo y probarlo |
 | [docs/adr/](docs/adr/) | Decisiones de arquitectura |
 
+## Licencia
+
+[Apache-2.0](LICENSE). Puedes usarlo, cambiarlo y redistribuirlo, también con fines comerciales, conservando el aviso de [NOTICE](NOTICE) e indicando qué cambiaste.
+
 ## Contacto
 
 Luis Fernando Posada Cano · luisposadacano12@gmail.com · [LinkedIn](https://www.linkedin.com/in/luis-fernando-posada-cano-202657168)

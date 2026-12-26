@@ -5,7 +5,7 @@ members = ["crates/core", "crates/wasm"]
 [workspace.package]
 edition = "2024"
 rust-version = "1.88"
-license = "LicenseRef-AllRightsReserved"
+license = "Apache-2.0"
 publish = false
 
 [workspace.lints.rust]
