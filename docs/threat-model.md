@@ -11,4 +11,5 @@ El riesgo principal de un escáner no es que lo ataquen: es que **lo usen para a
 | Redirecciones hacia otro sitio | Una respuesta `302` hacia un dominio no verificado o una IP interna | Solo se siguen redirecciones dentro del mismo origen, y cada salto pasa otra vez por la validación de direcciones |
 | Denegación de servicio con Centinela | Lanzar muchas revisiones seguidas | Límites por objetivo y por cuenta; revisiones de bajo impacto, sin fuerza bruta |
 | Fuga de secretos encontrados | Una revisión encuentra un `.env` con claves | El hallazgo guarda la ruta y el tipo de secreto, nunca su valor |
+| Fuga de sesiones por la evidencia | La evidencia de un hallazgo copia una cookie o una credencial de la respuesta | `Observed::new` tapa el valor de `Set-Cookie`, `Cookie`, `Authorization` y similares, y recorta valores largos; hay pruebas que lo verifican |
 | Servidor hostil | Respuestas enormes o lentas para colgar al escáner | Tiempos máximos y tamaño máximo de respuesta en cada petición |

@@ -40,6 +40,9 @@ fn main() -> io::Result<()> {
     for f in &found {
         writeln!(out, "[{:<7}] {}  ({})", label(f.severity), f.title, f.id)?;
         writeln!(out, "          visto: {}", f.evidence)?;
+        for o in &f.observed {
+            writeln!(out, "          > {}: {}", o.name, o.value)?;
+        }
         writeln!(out, "          arreglo: {}\n", f.fix)?;
     }
 

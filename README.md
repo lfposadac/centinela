@@ -30,18 +30,22 @@ cargo run -p centinela-core --example headers < docs/examples/cabeceras.txt
 ```text
 7 hallazgos en 7 cabeceras
 
-[MEDIA  ] Falta Content-Security-Policy  (headers.csp.missing)
-          visto: la respuesta no trae CSP
-          arreglo: Define una CSP que limite de dónde se cargan scripts; empieza con `default-src 'self'` y ajusta.
-
 [MEDIA  ] Cookie sin atributos de seguridad  (headers.cookie.flags)
           visto: cookie `PHPSESSID` sin Secure, HttpOnly, SameSite
+          > Set-Cookie: PHPSESSID=[oculto]; path=/
+          arreglo: Marca las cookies de sesión con Secure, HttpOnly y SameSite=Lax (o Strict).
+
+[BAJA   ] HSTS con vigencia corta o inválida  (headers.hsts.short)
+          visto: max-age de 3600 segundos, menos de seis meses
+          > Strict-Transport-Security: max-age=3600
           ...
 
 Software anunciado:
   apache 2.4.49
   php 8.1.2
 ```
+
+Cada hallazgo trae la cabecera exacta que lo respalda (las líneas con `>`), para que puedas comprobarlo tú mismo. Los valores de cookies y credenciales nunca se guardan: quedan como `[oculto]`.
 
 ## Documentación
 

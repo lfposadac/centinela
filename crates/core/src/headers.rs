@@ -3,7 +3,7 @@
 //! Revisión pasiva: mira la respuesta de la página principal, no envía nada
 //! adicional. Referencias: OWASP Secure Headers Project y MDN.
 
-use crate::findings::{Finding, Severity};
+use crate::findings::{Finding, Observed, Severity};
 
 /// Seis meses: el mínimo razonable de `max-age` para HSTS.
 pub const HSTS_MIN_SECONDS: u64 = 15_552_000;
@@ -40,8 +40,15 @@ fn finding(
         severity,
         title: title.to_owned(),
         evidence: evidence.into(),
+        observed: Vec::new(),
         fix,
     }
+}
+
+/// Adjunta la cabecera exacta que respalda el hallazgo.
+fn seen(mut f: Finding, name: &str, value: &str) -> Finding {
+    f.observed.push(Observed::new(name, value));
+    f
 }
 
 /// Directiva de una política tipo CSP (`directiva valor valor; …`).
@@ -73,12 +80,19 @@ pub fn check(h: &Headers<'_>) -> Vec<Finding> {
                 .and_then(|s| s.parse::<u64>().ok());
             match max_age {
                 Some(s) if s >= HSTS_MIN_SECONDS => {}
-                _ => out.push(finding(
-                    "headers.hsts.short",
-                    Severity::Low,
-                    "HSTS con vigencia corta o inválida",
-                    format!("Strict-Transport-Security: {v}"),
-                    "Usa un max-age de al menos 15552000 segundos (seis meses); lo usual es un año.",
+                _ => out.push(seen(
+                    finding(
+                        "headers.hsts.short",
+                        Severity::Low,
+                        "HSTS con vigencia corta o inválida",
+                        match max_age {
+                            Some(s) => format!("max-age de {s} segundos, menos de seis meses"),
+                            None => "sin un max-age válido".to_owned(),
+                        },
+                        "Usa un max-age de al menos 15552000 segundos (seis meses); lo usual es un año.",
+                    ),
+                    "Strict-Transport-Security",
+                    v,
                 )),
             }
         }
@@ -99,21 +113,29 @@ pub fn check(h: &Headers<'_>) -> Vec<Finding> {
                 let tokens: Vec<String> = src.split_whitespace().map(str::to_ascii_lowercase).collect();
                 let nonce_or_hash = tokens.iter().any(|t| t.starts_with("'nonce-") || t.starts_with("'sha"));
                 if tokens.iter().any(|t| t == "'unsafe-inline'") && !nonce_or_hash {
-                    out.push(finding(
-                        "headers.csp.unsafe_inline",
-                        Severity::Medium,
-                        "La CSP permite scripts en línea",
-                        format!("script-src {src}"),
-                        "Quita 'unsafe-inline' de script-src y usa nonces o hashes para los scripts en línea.",
+                    out.push(seen(
+                        finding(
+                            "headers.csp.unsafe_inline",
+                            Severity::Medium,
+                            "La CSP permite scripts en línea",
+                            format!("script-src {src}"),
+                            "Quita 'unsafe-inline' de script-src y usa nonces o hashes para los scripts en línea.",
+                        ),
+                        "Content-Security-Policy",
+                        policy,
                     ));
                 }
                 if tokens.iter().any(|t| t == "*" || t == "https:" || t == "http:") {
-                    out.push(finding(
-                        "headers.csp.wildcard",
-                        Severity::Low,
-                        "La CSP permite scripts de cualquier origen",
-                        format!("script-src {src}"),
-                        "Enumera los orígenes de los que cargas scripts en vez de usar comodines.",
+                    out.push(seen(
+                        finding(
+                            "headers.csp.wildcard",
+                            Severity::Low,
+                            "La CSP permite scripts de cualquier origen",
+                            format!("script-src {src}"),
+                            "Enumera los orígenes de los que cargas scripts en vez de usar comodines.",
+                        ),
+                        "Content-Security-Policy",
+                        policy,
                     ));
                 }
             }
@@ -131,17 +153,19 @@ pub fn check(h: &Headers<'_>) -> Vec<Finding> {
         ));
     }
 
-    if !h
-        .get("x-content-type-options")
-        .is_some_and(|v| v.trim().eq_ignore_ascii_case("nosniff"))
-    {
-        out.push(finding(
+    let nosniff = h.get("x-content-type-options");
+    if !nosniff.is_some_and(|v| v.trim().eq_ignore_ascii_case("nosniff")) {
+        let f = finding(
             "headers.nosniff.missing",
             Severity::Low,
             "Falta X-Content-Type-Options: nosniff",
             "el navegador puede adivinar el tipo de contenido",
             "Agrega `X-Content-Type-Options: nosniff`.",
-        ));
+        );
+        out.push(match nosniff {
+            Some(v) => seen(f, "X-Content-Type-Options", v),
+            None => f,
+        });
     }
 
     if h.get("referrer-policy").is_none() {
@@ -154,14 +178,18 @@ pub fn check(h: &Headers<'_>) -> Vec<Finding> {
         ));
     }
 
-    for name in ["server", "x-powered-by", "x-aspnet-version", "x-generator"] {
+    for name in ["Server", "X-Powered-By", "X-AspNet-Version", "X-Generator"] {
         if let Some(v) = h.get(name).filter(|v| v.chars().any(|c| c.is_ascii_digit())) {
-            out.push(finding(
-                "headers.version_disclosure",
-                Severity::Low,
-                "La respuesta revela la versión del software",
-                format!("{name}: {v}"),
-                "Oculta la versión en la configuración del servidor; además, ayuda a priorizar actualizaciones.",
+            out.push(seen(
+                finding(
+                    "headers.version_disclosure",
+                    Severity::Low,
+                    "La respuesta revela la versión del software",
+                    format!("la cabecera {name} anuncia una versión"),
+                    "Oculta la versión en la configuración del servidor; además, ayuda a priorizar actualizaciones.",
+                ),
+                name,
+                v,
             ));
         }
     }
@@ -178,12 +206,16 @@ pub fn check(h: &Headers<'_>) -> Vec<Finding> {
             .collect();
         if !missing.is_empty() {
             // Solo el nombre de la cookie: su valor puede ser una sesión.
-            out.push(finding(
-                "headers.cookie.flags",
-                Severity::Medium,
-                "Cookie sin atributos de seguridad",
-                format!("cookie `{name}` sin {}", missing.join(", ")),
-                "Marca las cookies de sesión con Secure, HttpOnly y SameSite=Lax (o Strict).",
+            out.push(seen(
+                finding(
+                    "headers.cookie.flags",
+                    Severity::Medium,
+                    "Cookie sin atributos de seguridad",
+                    format!("cookie `{name}` sin {}", missing.join(", ")),
+                    "Marca las cookies de sesión con Secure, HttpOnly y SameSite=Lax (o Strict).",
+                ),
+                "Set-Cookie",
+                cookie,
             ));
         }
     }
@@ -276,9 +308,40 @@ mod tests {
                 "headers.cookie.flags"
             ]
         );
-        assert!(found[0].evidence.contains("Apache/2.4.49"));
+        assert_eq!(found[0].evidence, "la cabecera Server anuncia una versión");
+        assert_eq!(found[0].observed[0].value, "Apache/2.4.49 (Unix)");
         let cookie = &found[2];
         assert_eq!(cookie.evidence, "cookie `session` sin Secure, HttpOnly, SameSite");
         assert!(found.iter().all(|f| !f.evidence.contains("s3cr3t")));
+        assert!(
+            found
+                .iter()
+                .flat_map(|f| &f.observed)
+                .all(|o| !o.value.contains("s3cr3t"))
+        );
+        assert_eq!(cookie.observed, vec![Observed::new("Set-Cookie", "session=x; Path=/")]);
+        assert_eq!(cookie.observed[0].value, "session=[oculto]; Path=/");
+    }
+
+    #[test]
+    fn findings_carry_the_exact_header_that_supports_them() {
+        let mut h = GOOD.to_vec();
+        h[0] = ("Strict-Transport-Security", "max-age=3600");
+        h[4] = ("Server", "nginx/1.18.0");
+        let found = check(&Headers(h));
+        let hsts = found.iter().find(|f| f.id == "headers.hsts.short").expect("hsts");
+        assert_eq!(hsts.evidence, "max-age de 3600 segundos, menos de seis meses");
+        assert_eq!(
+            hsts.observed,
+            vec![Observed::new("Strict-Transport-Security", "max-age=3600")]
+        );
+        let server = found
+            .iter()
+            .find(|f| f.id == "headers.version_disclosure")
+            .expect("server");
+        assert_eq!(server.observed[0].value, "nginx/1.18.0");
+        // Una ausencia no tiene cabecera que mostrar.
+        let missing = check(&Headers(vec![]));
+        assert!(missing.iter().all(|f| f.observed.is_empty()));
     }
 }
