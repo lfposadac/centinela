@@ -1,4 +1,8 @@
-import init, { check as wasmCheck, check_message as wasmMessage } from './wasm/centinela_wasm.js'
+import init, {
+  check as wasmCheck,
+  check_message as wasmMessage,
+  vulnerabilities as wasmVulnerabilities,
+} from './wasm/centinela_wasm.js'
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info'
 
@@ -68,4 +72,51 @@ export interface MessageReport {
 /** Revisa un enlace o un mensaje sin abrir ningún enlace. */
 export function checkMessage(text: string, ownDomains: string): MessageReport {
   return JSON.parse(wasmMessage(text, ownDomains)) as MessageReport
+}
+
+export interface KnownVulnerability {
+  cve: string
+  cvss: number | null
+  exploited: boolean
+  ransomware: boolean
+  kev_name: string | null
+  /** Sistemas operativos a los que se limita (`microsoft:windows`); vacío si aplica en todos. */
+  only_on: string[]
+}
+
+export interface Assessment {
+  product: string
+  version: string
+  distro_build: boolean
+  vulnerabilities: KnownVulnerability[]
+  table_generated: string
+  kev_version: string
+}
+
+export interface Sources {
+  table: string
+  kev: string
+}
+
+let sources: Promise<Sources> | null = null
+
+/** La tabla de CVE y el catálogo KEV, servidos por la propia consola. Se piden una vez. */
+export function loadSources(base = import.meta.env.BASE_URL): Promise<Sources> {
+  const get = (f: string) =>
+    fetch(`${base}data/${f}`).then((r) => {
+      if (!r.ok) throw new Error(`${f}: ${r.status}`)
+      return r.text()
+    })
+  sources ??= Promise.all([get('web-software.json'), get('kev.json')]).then(([table, kev]) => ({ table, kev }))
+  sources.catch(() => {
+    sources = null
+  })
+  return sources
+}
+
+/** CVE que aplicarían a cada versión anunciada, primero los que se explotan hoy. */
+export function vulnerabilities(src: Sources, software: Report['software']): Assessment[] {
+  const out = JSON.parse(wasmVulnerabilities(src.table, src.kev, JSON.stringify(software))) as Assessment[] | { error: string }
+  if (!Array.isArray(out)) throw new Error(out.error)
+  return out
 }

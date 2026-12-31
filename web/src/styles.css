@@ -92,8 +92,23 @@ textarea {
 
 .software { margin-top: 1.25rem; }
 .software h3 { font-size: 1rem; margin: 0 0 0.4rem; }
-.software ul { list-style: none; padding: 0; margin: 0 0 0.4rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.software code { background: var(--night); border: 1px solid var(--line); border-radius: 4px; padding: 0.15rem 0.5rem; }
+.software > ul { list-style: none; padding: 0; margin: 0 0 0.4rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.software > ul code, .known h4 code { background: var(--night); border: 1px solid var(--line); border-radius: 4px; padding: 0.15rem 0.5rem; }
+
+/* Vulnerabilidades conocidas del software anunciado */
+.known .product { margin-top: 1rem; }
+.known h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; margin: 0 0 0.4rem; font-size: 0.95rem; font-weight: 400; }
+.known h4 span { color: var(--muted); }
+.cves { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.15rem; }
+.cves li { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: baseline; padding: 0.35rem 0 0.35rem 0.75rem; border-left: 3px solid var(--line); }
+.cves li.exploited { border-left-color: var(--sev-critical); }
+.cves a { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; }
+.cves .cvss, .cves .only { color: var(--muted); font-size: 0.85rem; }
+.cves .tag { color: var(--sev-critical); font-size: 0.85rem; font-weight: 700; }
+.cves .name { flex-basis: 100%; font-size: 0.85rem; color: var(--muted); }
+.known details { margin-top: 0.3rem; }
+.known summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.known .sources { font-size: 0.85rem; margin-top: 1rem; }
 
 footer { display: flex; gap: 1.5rem; justify-content: center; padding: 1.5rem; color: var(--muted); border-top: 1px solid var(--line); font-size: 0.9rem; }
 

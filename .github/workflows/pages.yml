@@ -1,11 +1,12 @@
 name: Consola (GitHub Pages)
 
 # Publica la consola en https://lfposadac.github.io/centinela/: las reglas del
-# núcleo compiladas a WebAssembly, sin servidor ni red.
+# núcleo compiladas a WebAssembly, sin servidor ni red, con los datos de data/
+# (tabla de CVE y catálogo KEV) servidos desde el mismo origen.
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "web/**", "Cargo.lock", ".github/workflows/pages.yml"]
+    paths: ["crates/**", "web/**", "data/**", "Cargo.lock", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

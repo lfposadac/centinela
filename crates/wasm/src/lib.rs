@@ -8,7 +8,9 @@ use serde::Serialize;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use centinela_core::findings::{Finding, Severity};
+use centinela_core::kev::Catalog;
 use centinela_core::phishing::{self, Brand, LinkReport, Risk};
+use centinela_core::vulns::{self, Table};
 use centinela_core::{headers, software};
 
 /// Tope de lo que se acepta pegar: una respuesta real cabe de sobra.
@@ -209,6 +211,83 @@ pub fn check_message(text: &str, own_domains: &str) -> String {
     message_report(text, own_domains)
 }
 
+#[derive(Serialize)]
+struct VulnOut {
+    cve: String,
+    cvss: Option<f32>,
+    exploited: bool,
+    ransomware: bool,
+    kev_name: Option<String>,
+    only_on: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct AssessmentOut {
+    product: String,
+    version: String,
+    distro_build: bool,
+    vulnerabilities: Vec<VulnOut>,
+    table_generated: String,
+    kev_version: String,
+}
+
+/// Cruza el software anunciado (`[{"product","version"}]`, como lo devuelve
+/// [`check`]) con la tabla de CVE de la NVD y el catálogo KEV. Las dos fuentes
+/// las sirve la propia consola; aquí no hay red.
+pub fn vulnerabilities_report(table: &str, kev: &str, software_json: &str) -> String {
+    #[derive(serde::Deserialize)]
+    struct In {
+        product: String,
+        version: String,
+    }
+    let (Ok(table), Ok(catalog), Ok(items)) = (
+        Table::parse(table.as_bytes()),
+        Catalog::parse(kev.as_bytes()),
+        serde_json::from_str::<Vec<In>>(software_json),
+    ) else {
+        return r#"{"error":"datos inválidos"}"#.to_owned();
+    };
+    let out: Vec<AssessmentOut> = items
+        .into_iter()
+        .take(10)
+        .map(|i| {
+            let a = vulns::assess(
+                &table,
+                &catalog,
+                &software::Software {
+                    product: i.product,
+                    version: i.version,
+                },
+            );
+            AssessmentOut {
+                product: a.product,
+                version: a.version,
+                distro_build: a.distro_build,
+                vulnerabilities: a
+                    .matches
+                    .into_iter()
+                    .map(|m| VulnOut {
+                        cve: m.cve,
+                        cvss: m.cvss,
+                        exploited: m.priority.exploited,
+                        ransomware: m.priority.ransomware,
+                        kev_name: m.kev_name,
+                        only_on: m.only_on,
+                    })
+                    .collect(),
+                table_generated: a.table_generated,
+                kev_version: a.kev_version,
+            }
+        })
+        .collect();
+    serde_json::to_string(&out).unwrap_or_else(|_| "[]".to_owned())
+}
+
+#[wasm_bindgen]
+pub fn vulnerabilities(table: &str, kev: &str, software_json: &str) -> String {
+    vulnerabilities_report(table, kev, software_json)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,5 +337,21 @@ mod tests {
         assert_eq!(r["headers"], 1);
         let r = json("esto no son cabeceras\n: sin nombre\nmal nombre: x\n");
         assert_eq!(r["headers"], 0);
+    }
+
+    #[test]
+    fn crosses_announced_software_with_the_published_data() {
+        let table = include_str!("../../../data/cve/web-software.json");
+        let kev = include_str!("../../../data/kev/known_exploited_vulnerabilities.json");
+        let r: serde_json::Value = serde_json::from_str(&vulnerabilities_report(
+            table,
+            kev,
+            r#"[{"product":"apache","version":"2.4.49"}]"#,
+        ))
+        .unwrap();
+        let first = &r[0]["vulnerabilities"][0];
+        assert_eq!(first["exploited"], true);
+        assert!(r[0]["kev_version"].as_str().unwrap().starts_with("20"));
+        assert!(vulnerabilities_report("{", kev, "[]").contains("error"));
     }
 }

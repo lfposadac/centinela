@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { check, count, load, SEVERITIES, type Report, type Severity } from './engine'
 import { EXAMPLE } from './example'
 import { MessageCheck } from './MessageCheck'
+import { KnownVulns } from './KnownVulns'
 import { evidenceText, findingText, translate, type Lang } from './i18n'
 
 const LABEL: Record<Severity, string> = {
@@ -194,10 +195,9 @@ export function App() {
                       ))}
                     </ul>
                     <p className="muted">
-                      {t(
-                        'Con una versión visible, un atacante sabe qué vulnerabilidades probar. En la versión completa, Centinela cruza estas versiones con el catálogo KEV de CISA.',
-                      )}
+                      {t('Con una versión visible, un atacante sabe qué vulnerabilidades probar. Estas son las que aplicarían:')}
                     </p>
+                    <KnownVulns lang={lang} software={report.software} />
                   </section>
                 )}
               </>

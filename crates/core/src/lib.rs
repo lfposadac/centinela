@@ -6,6 +6,8 @@
 //! - [`headers`]: cabeceras de seguridad de una respuesta.
 //! - [`software`]: productos y versiones que anuncia el servidor.
 //! - [`kev`]: catálogo KEV de CISA y prioridad de lo detectado.
+//! - [`version`]: comparación de versiones (`1.1.1k`, `2.4.49`).
+//! - [`vulns`]: CVE que aplicarían a la versión anunciada, priorizados con KEV.
 //! - [`limits`]: límite de peticiones por host y presupuesto por revisión.
 //! - [`http`]: cliente HTTPS que conecta a la IP validada.
 //! - [`scan`]: revisión de cabeceras de un origen verificado.
@@ -29,3 +31,5 @@ pub mod software;
 pub mod target;
 #[cfg(feature = "net")]
 pub mod tls;
+pub mod version;
+pub mod vulns;

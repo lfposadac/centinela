@@ -11,7 +11,7 @@ Revisiones de seguridad para **tu propio** sitio web o chatbot, al día con las 
 | Objetivo | Qué mira | Estado |
 | --- | --- | --- |
 | Sitio web | Cabeceras de seguridad (HSTS, CSP, clickjacking, nosniff, Referrer-Policy, cookies) y versiones de software visibles | Hecho |
-| Vulnerabilidades explotadas | Si un CVE aparece en el catálogo KEV de CISA, y con qué prioridad | Hecho (falta la tabla de versión a CVE y la descarga diaria) |
+| Vulnerabilidades del software anunciado | Los CVE de la NVD que aplicarían a la versión que muestra el servidor, primero los del catálogo KEV de CISA (explotados hoy); las dos fuentes se descargan a diario | Hecho |
 | Enlace o mensaje que te llegó | Dominios que imitan a una marca o al tuyo, letras de otros alfabetos, enlaces que esconden el destino y frases de ingeniería social (prisa, amenazas, pedir claves o cambiar la cuenta de pago). No abre el enlace | Hecho; pantallazos y listas de phishing, pendientes |
 | Sitio web | TLS (certificado, vencimiento, versión) y archivos que no deberían estar publicados (`.git`, `.env`, respaldos) | Hecho en el núcleo; falta la API que lo programe |
 | Chatbot | Inyección de prompts, jailbreaks, fuga de datos, con [garak](https://github.com/NVIDIA/garak) de NVIDIA | Pendiente |

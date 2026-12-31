@@ -13,7 +13,7 @@
 - [x] Archivos publicados por error (`.git`, `.env`, `.DS_Store`, `.svn`, `server-status`, `phpinfo`, respaldos), reconocidos por su contenido y sin copiar secretos
 - [x] Catálogo KEV: lectura, búsqueda por CVE y prioridad (explotada, ransomware, severidad)
 - [x] Software y versiones anunciados en las cabeceras
-- [ ] Tabla de versiones a CVE (de OSV o NVD) y descarga diaria del catálogo KEV
+- [x] Tabla de versiones a CVE de la NVD (Apache, nginx, PHP, OpenSSL, lighttpd) y descarga diaria del catálogo KEV, versionadas en `data/`; en la consola, los CVE que aplicarían al software anunciado, primero los explotados
 
 ## Enlaces y mensajes sospechosos
 

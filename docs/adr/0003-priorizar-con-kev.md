@@ -14,3 +14,7 @@ Los hallazgos con CVE se cruzan con el catálogo de vulnerabilidades explotadas 
 
 - Cada hallazgo guarda la versión del catálogo con la que se priorizó.
 - Si CISA agrega una vulnerabilidad que ya estaba detectada, la siguiente revisión la sube de prioridad sin cambiar el código.
+
+## Cómo se hizo
+
+El catálogo se guarda en `data/kev/` y lo actualiza cada día `.github/workflows/data.yml`, que solo hace un commit cuando cambia la versión del catálogo. Como KEV no trae versiones, los CVE de cada versión de software salen de la NVD (`data/cve/web-software.json`); el cruce y el orden están en `crates/core/src/vulns.rs`.

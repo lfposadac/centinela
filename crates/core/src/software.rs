@@ -1,8 +1,8 @@
 //! Software y versión que un servidor anuncia en sus cabeceras
 //! (`Server: Apache/2.4.49 (Unix)`, `X-Powered-By: PHP/8.1.2`).
 //!
-//! Con el producto y la versión se buscan los CVE que les aplican (tabla de
-//! datos, fase siguiente) y esos CVE se priorizan con el catálogo KEV.
+//! Con el producto y la versión se buscan los CVE que les aplican y se
+//! priorizan con el catálogo KEV ([`crate::vulns`]).
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Software {

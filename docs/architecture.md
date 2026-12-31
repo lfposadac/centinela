@@ -25,7 +25,17 @@ consola web (React) ──► API (Rust, axum) ──► PostgreSQL
 2. Publicas el reto en un registro TXT `_centinela-challenge.<host>` o en `https://<host>/.well-known/centinela-verify.txt`.
 3. Centinela lo comprueba. La verificación vale 30 días y se repite antes de cada revisión programada; si el reto desaparece, las revisiones se detienen.
 4. Antes de la revisión se resuelve el host, se descartan direcciones internas y se fija la IP (`target::pin`). Todas las peticiones van a esa IP con el cliente propio del núcleo ([ADR 0004](adr/0004-cliente-https-propio.md)), con el `User-Agent` de Centinela y un límite por host y por revisión. Las redirecciones se siguen solo dentro del mismo origen verificado.
-5. Los hallazgos se cruzan con el catálogo KEV de CISA (vulnerabilidades explotadas activamente) para priorizar: primero lo que se está explotando hoy.
+5. Los hallazgos se cruzan con el catálogo KEV de CISA (vulnerabilidades explotadas activamente) para priorizar: primero lo que se está explotando hoy. El software y la versión que anuncia el servidor se cruzan con la tabla de CVE de la NVD (`vulns.rs`).
+
+### Datos de vulnerabilidades
+
+`scripts/update-data.py` descarga cada día (`.github/workflows/data.yml`) el catálogo KEV tal como lo publica CISA y, de la API CVE 2.0 de la NVD, los CVE de Apache HTTP Server, nginx, PHP, OpenSSL y lighttpd con sus rangos de versiones afectadas. Los guarda en `data/` solo si cambiaron, después de que las pruebas del núcleo validan los archivos; la historia de git es la de sus versiones. Cada resultado guarda la versión del catálogo KEV y la fecha de la tabla que usó.
+
+Límites que la consola dice en cada resultado:
+
+- Es una sospecha por la versión anunciada: Debian, Ubuntu y RHEL aplican parches sin cambiar el número. Si la versión trae la marca de la distribución (`7.4.3-4ubuntu2`), se avisa.
+- Si la NVD limita la falla a un sistema operativo (p. ej. PHP-CGI en Windows), se muestra «solo en».
+- No se usan los CVE que la NVD registra para «todas las versiones» ni las versiones previas (alpha, rc).
 
 ## Por qué así
 

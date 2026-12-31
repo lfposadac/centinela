@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "wasm": "sh scripts/build-wasm.sh",
-    "dev": "npm run wasm && vite",
-    "build": "npm run wasm && tsc -b && vite build",
+    "data": "sh scripts/copy-data.sh",
+    "dev": "npm run wasm && npm run data && vite",
+    "build": "npm run wasm && npm run data && tsc -b && vite build",
     "lint": "eslint . && tsc -b --noEmit",
     "test": "npm run wasm && vitest run"
   },

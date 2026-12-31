@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initSync } from './wasm/centinela_wasm.js'
-import { check, checkMessage, count } from './engine'
+import { check, checkMessage, count, vulnerabilities } from './engine'
 import { EXAMPLE } from './example'
 import { evidenceText, findingIds, findingText, keys, signalIds, translate } from './i18n'
 
@@ -11,6 +11,20 @@ beforeAll(() => {
 })
 
 describe('las reglas en WebAssembly', () => {
+  it('cruzan el software del ejemplo con la NVD y KEV, primero lo explotado', () => {
+    const src = {
+      table: readFileSync(join(__dirname, '../../data/cve/web-software.json'), 'utf8'),
+      kev: readFileSync(join(__dirname, '../../data/kev/known_exploited_vulnerabilities.json'), 'utf8'),
+    }
+    const [apache, php] = vulnerabilities(src, check(EXAMPLE).software)
+    if (!apache || !php) throw new Error('faltan productos')
+    expect(apache.product).toBe('apache')
+    expect(apache.vulnerabilities[0]?.exploited).toBe(true)
+    expect(apache.vulnerabilities.map((v) => v.cve)).toContain('CVE-2021-41773')
+    expect(php.vulnerabilities.length).toBeGreaterThan(0)
+    expect(apache.kev_version).toMatch(/^\d{4}\./)
+  })
+
   it('revisan el ejemplo igual que el núcleo', () => {
     const r = check(EXAMPLE)
     const ids = r.findings.map((f) => f.id)

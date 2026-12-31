@@ -20,8 +20,21 @@ const en: Record<string, string> = {
   'Visto': 'Seen',
   'Arreglo': 'Fix',
   'Software anunciado': 'Announced software',
-  'Con una versión visible, un atacante sabe qué vulnerabilidades probar. En la versión completa, Centinela cruza estas versiones con el catálogo KEV de CISA.':
-    'With a visible version, an attacker knows which vulnerabilities to try. In the full version, Centinela matches these versions against the CISA KEV catalog.',
+  'Con una versión visible, un atacante sabe qué vulnerabilidades probar. Estas son las que aplicarían:':
+    'With a visible version, an attacker knows which vulnerabilities to try. These are the ones that would apply:',
+  'No se pudieron cargar las fuentes de vulnerabilidades.': 'The vulnerability sources could not be loaded.',
+  'Buscando vulnerabilidades conocidas…': 'Looking up known vulnerabilities…',
+  'sin CVE conocidos para esta versión': 'no known CVEs for this version',
+  'CVE posibles': 'possible CVEs',
+  'explotados hoy (KEV)': 'exploited today (KEV)',
+  'La versión trae la marca de una distribución: es probable que tenga parches que el número no muestra.':
+    'The version carries a distribution build mark: it probably has patches the number does not show.',
+  'Ver los otros': 'Show the other',
+  'Sospecha por la versión anunciada, no una prueba. Fuentes:': 'A suspicion based on the announced version, not proof. Sources:',
+  'y catálogo KEV de CISA': 'and the CISA KEV catalog',
+  'Explotada (KEV)': 'Exploited (KEV)',
+  'Usada en ransomware': 'Used in ransomware',
+  'Solo en': 'Only on',
   'Se revisaron solo los primeros 64 KB.': 'Only the first 64 KB were checked.',
   'Cargando las reglas…': 'Loading the rules…',
   'Crítica': 'Critical',

@@ -1,0 +1,55 @@
+name: Datos (KEV y CVE)
+
+# Cada día descarga el catálogo KEV de CISA y la tabla de CVE de la NVD para el
+# software que anuncian los servidores (scripts/update-data.py), los valida con
+# las pruebas del núcleo y, si cambiaron, los guarda en data/ y publica la
+# consola. La historia de git es la de las versiones de cada fuente.
+on:
+  schedule:
+    - cron: "17 11 * * *" # 06:17 en Bogotá
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - name: Descargar
+        env:
+          # Opcional: con una clave de la NVD el límite de peticiones es mayor.
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: python3 scripts/update-data.py
+      - name: Validar con el núcleo
+        run: cargo test -p centinela-core --locked --lib vulns
+      - name: Guardar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data; then
+            echo "Sin cambios en las fuentes."
+            exit 0
+          fi
+          kev=$(python3 -c "import json;print(json.load(open('data/kev/known_exploited_vulnerabilities.json'))['catalogVersion'])")
+          git config user.name "Luis Fernando Posada Cano"
+          git config user.email "luisposadacano12@gmail.com"
+          git add data
+          git commit -m "chore(data): KEV ${kev} y tabla de CVE de la NVD"
+          git push
+          # Un push con el token del flujo no dispara otros flujos: se pide a mano.
+          gh workflow run pages.yml --ref main
